@@ -214,10 +214,11 @@ def probes(work: Path) -> list[dict]:
     with mock.patch.dict(os.environ, {"DASHSCOPE_API_KEY": "probe-placeholder", "BAILIAN_API_KEY": ""}, clear=False):
         product = KeyStore(data)
         cli = sm.key_status(data)
+        product_source = product.source() or "missing"
     add("credential_source_matches_product",
-        cli["source"] == (product.source() or "missing") and "readable" in cli,
+        cli["source"] == product_source and "readable" in cli,
         "CLI 与产品使用同一凭证来源解析",
-        {"cli": cli, "product_source": product.source()})
+        {"cli": cli, "product_source": product_source})
 
     # P2: CLI 与看板必须用同一套“最新门禁”选择规则
     latest, invalid = scan(sm.RUNS, ROOT)

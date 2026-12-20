@@ -211,24 +211,28 @@ class ControlServer:
                     return
                 self._handle = handle
                 try:
-                    connected = kernel32.ConnectNamedPipe(handle, None)
-                    if not connected and ctypes.get_last_error() != ERROR_PIPE_CONNECTED:
-                        continue
-                    if self.stop_event.is_set():
-                        break
-                    try:
-                        raw = _read_line(handle)
-                        request = json.loads(raw.decode("utf-8")) if raw else {}
-                    except (ValueError, UnicodeDecodeError, ControlError):
-                        request = {}
-                    self.dispatching.set()
-                    try:
-                        result = dispatch(self.service, request)
-                    finally:
-                        self.dispatching.clear()
-                    if not self.stop_event.is_set(): _write_line(handle, result)
-                except ControlError:
-                    pass
+                    while not self.stop_event.is_set():
+                        connected = kernel32.ConnectNamedPipe(handle, None)
+                        if not connected and ctypes.get_last_error() != ERROR_PIPE_CONNECTED:
+                            break
+                        if self.stop_event.is_set():
+                            break
+                        try:
+                            raw = _read_line(handle)
+                            request = json.loads(raw.decode("utf-8")) if raw else {}
+                        except (ValueError, UnicodeDecodeError, ControlError):
+                            request = {}
+                        self.dispatching.set()
+                        try:
+                            result = dispatch(self.service, request)
+                        finally:
+                            self.dispatching.clear()
+                        if not self.stop_event.is_set():
+                            try:
+                                _write_line(handle, result)
+                            except ControlError:
+                                pass
+                        kernel32.DisconnectNamedPipe(handle)
                 finally:
                     self._handle = None
                     kernel32.DisconnectNamedPipe(handle)

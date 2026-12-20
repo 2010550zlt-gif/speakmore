@@ -879,7 +879,7 @@ def cmd_history_mutation(args):
             try:
                 response = control_request(DATA_ROOT, action, options, timeout=args.timeout)
             except (ControlError, ValueError, OSError) as exc:
-                raise RuntimeError("核心通道不可用或响应中断，操作结果未知；请查询历史，勿自动重试。未回退直写数据库。" ) from exc
+                raise RuntimeError(f"核心通道不可用或响应中断（{exc}），操作结果未知；请查询历史，勿自动重试。未回退直写数据库。") from exc
             if not response.get("ok"):
                 emit({"ok": False, "error": response.get("error"),
                       "execution": execution, **response.get("result", {})}, args.json)
