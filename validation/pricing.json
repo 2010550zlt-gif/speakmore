@@ -1,0 +1,104 @@
+{
+  "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "price_date": "2026-10-20",
+  "snapshot": "validation/pricing-official-20261020.html",
+  "region": "华北 2（北京）",
+  "note": "单价取自冻结的官方价目页快照；估算不等于账单，缺价模型一律拒绝调用。限额只约束测试与基准发起的请求，不约束产品日常听写；总额上限 10 元是硬顶，分类上限只用于避免某一类把额度吃光。",
+  "limits_cny": {
+    "total": 10.0,
+    "asr": 6.0,
+    "organize": 5.0
+  },
+  "models": {
+    "paraformer-realtime-8k-v2": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00024,
+      "price_date": "2026-11-03",
+      "source": "https://help.aliyun.com/zh/model-studio/paraformer-realtime-8k-v2",
+      "note": "官方模型页华北2原价0.00024元/秒；账户免费额度未知，不按免费估算"
+    },
+    "fun-asr-realtime": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00033,
+      "price_date": "2026-11-03",
+      "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "note": "2026-11-03 核实官方价目页华北2行：0.00033 元/秒；免费额度与实际扣款未知"
+    },
+    "fun-asr-flash-8k-realtime": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00022,
+      "note": "价目页华北2行：0.00022 元/秒"
+    },
+    "paraformer-realtime-v2": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00024,
+      "note": "价目页华北2行：0.00024 元/秒"
+    },
+    "qwen3-asr-flash": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00022,
+      "note": "价目页华北2表中 qwen3-asr-flash-filetrans 行单价，20261020 批次台账沿用同一数值"
+    },
+    "qwen-audio-3.0-asr-flash": {
+      "kind": "asr",
+      "unit": "second",
+      "price_cny": 0.00022,
+      "note": "2026-10-21 复核官方价目页华北2行：0.00022 元/秒（输出不计费）"
+    },
+    "qwen-audio-3.1-asr-flash": {
+      "kind": "asr",
+      "unit": "token",
+      "note": "2026-10-21 复核官方价目页华北2行：输入 0.8 元/百万 Token、输出 2.7 元/百万 Token；千问Audio 口径 1 秒音频=25 Token，音频输入折合 0.00002 元/秒，输出 token 另计",
+      "input_cny_per_million": 0.8,
+      "output_cny_per_million": 2.7,
+      "audio_tokens_per_second": 25
+    },
+    "qwen-audio-3.1-asr-flash-filetrans": {
+      "kind": "asr",
+      "unit": "token",
+      "note": "2026-10-21 复核官方价目页华北2行：输入 0.8 元/百万 Token、输出 2.7 元/百万 Token；音频输入折合 0.00002 元/秒，输出 token 另计。异步任务模型，需公网 URL",
+      "input_cny_per_million": 0.8,
+      "output_cny_per_million": 2.7,
+      "audio_tokens_per_second": 25
+    },
+    "qwen-flash": {
+      "kind": "organize",
+      "unit": "call",
+      "reservation_cny": 0.02,
+      "note": "输入 0.2 元/百万 Token、输出 2 元/百万 Token；按次预留 0.02 元，与 20261020 批次一致",
+      "input_cny_per_million": 0.2,
+      "output_cny_per_million": 2.0
+    },
+    "qwen3.7-flash-2026-07-15": {
+      "kind": "organize",
+      "source": "https://help.aliyun.com/zh/model-studio/model-pricing#13ff05e329blt",
+      "price_date": "2026-10-31",
+      "unit": "call",
+      "reservation_cny": 0.02,
+      "note": "百炼官方 2026-10-31 价目页：32K 内输入 0.2 / 输出 0.8 元/百万 Token；按次保守预留 0.02 元",
+      "input_cny_per_million": 0.2,
+      "output_cny_per_million": 0.8
+    },
+    "qwen-audio-3.1-asr-flash-streaming": {
+      "kind": "asr",
+      "note": "2026-10-21 本地官方价目快照与既有 API 回执；估算不等于账单",
+      "unit": "token",
+      "input_cny_per_million": 6.0,
+      "output_cny_per_million": 4.5,
+      "audio_tokens_per_second": 25
+    },
+    "qwen-audio-3.1-asr-flash-message": {
+      "kind": "asr",
+      "note": "2026-11-03 核实官方模型页华北2行：输入 6.0 元/百万 Token、输出 4.5 元/百万 Token；千问Audio 口径 1 秒音频=25 Token",
+      "unit": "token",
+      "input_cny_per_million": 6.0,
+      "output_cny_per_million": 4.5,
+      "audio_tokens_per_second": 25
+    }
+  }
+}

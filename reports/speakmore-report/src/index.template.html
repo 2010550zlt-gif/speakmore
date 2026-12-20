@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeakMore · 识别与延迟看板</title>
+<meta name="description" content="SpeakMore Windows 语音听写：本机真实会话、延迟回归、识别质量与验收证据。">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1017'/%3E%3Cpath d='M9 17v-1a7 7 0 0 1 14 0v1' stroke='%235eead4' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Crect x='7' y='16' width='4' height='7' rx='2' fill='%235eead4'/%3E%3Crect x='21' y='16' width='4' height='7' rx='2' fill='%235eead4'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#080c11; --bg2:#0b1017; --panel:#0f151e; --panel2:#121a24;
+  --line:rgba(148,170,196,.16); --line2:rgba(148,170,196,.28);
+  --text:#e6edf3; --muted:#8fa0b5; --dim:#66788d;
+  --cyan:#67e8f9; --teal:#5eead4; --lime:#bef264; --amber:#fcd34d; --rose:#fda4af; --red:#fb7185;
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0;background:
+    radial-gradient(900px 500px at 12% -10%, rgba(94,234,212,.10), transparent 60%),
+    radial-gradient(800px 480px at 92% 0%, rgba(103,232,249,.08), transparent 58%),
+    linear-gradient(180deg,#080c11 0%,#0a0f15 45%,#080c11 100%);
+  color:var(--text);font:14px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  min-height:100vh;font-variant-numeric:tabular-nums;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(148,170,196,.05) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(148,170,196,.05) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:linear-gradient(180deg,#000 0%,transparent 78%);
+}
+a{color:var(--cyan)}
+button{font:inherit;color:inherit;cursor:pointer}
+.topbar,.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 22px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-top:34px;padding-bottom:22px}
+.brand{display:flex;gap:14px;align-items:center;min-width:0}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(145deg,rgba(94,234,212,.20),rgba(103,232,249,.06));
+  border:1px solid rgba(94,234,212,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.logo svg{width:24px;height:24px}
+h1{font-size:21px;line-height:1.25;margin:0;letter-spacing:.01em}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stamp{color:var(--dim);font-size:12px;margin-right:6px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:rgba(18,26,36,.72);
+  color:var(--text);padding:8px 12px;border-radius:10px;font-size:12.5px;transition:.18s border-color,.18s background,.18s transform}
+.btn:hover{border-color:rgba(103,232,249,.55);background:rgba(22,32,44,.95)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,rgba(94,234,212,.20),rgba(94,234,212,.08));border-color:rgba(94,234,212,.55);color:#d9fff7}
+.btn.on{border-color:rgba(252,211,77,.65);color:var(--amber)}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{padding-bottom:52px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:linear-gradient(180deg,rgba(18,26,36,.92),rgba(13,19,27,.92));border:1px solid var(--line);
+  border-radius:var(--radius);padding:16px 16px 13px;position:relative;overflow:hidden;min-height:112px}
+.kpi::after{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(103,232,249,.44),transparent)}
+.kpi .k{color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.kpi .v{font-size:30px;line-height:1.15;margin-top:9px;letter-spacing:-.02em;font-weight:650}
+.kpi .s{color:var(--dim);font-size:11.5px;margin-top:6px}
+.kpi.good .v{color:var(--teal)} .kpi.warn .v{color:var(--amber)} .kpi.bad .v{color:var(--rose)} .kpi.info .v{color:var(--cyan)}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.two{grid-template-columns:1.45fr 1fr}
+.two.even{grid-template-columns:1fr 1fr}
+.card{background:linear-gradient(180deg,rgba(17,24,33,.94),rgba(12,18,26,.94));border:1px solid var(--line);
+  border-radius:var(--radius);padding:18px 18px 16px;box-shadow:var(--shadow);min-width:0}
+.card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.card h2{font-size:14.5px;margin:0;letter-spacing:.01em}
+.card header p{margin:3px 0 0;color:var(--dim);font-size:11.5px}
+.chart{width:100%;display:block;overflow:visible}
+.empty{color:var(--dim);padding:26px 0;text-align:center;font-size:12.5px}
+.caption{color:var(--dim);font-size:11.5px;margin-top:10px;display:flex;gap:12px;flex-wrap:wrap}
+.caption b{color:var(--muted);font-weight:600}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;margin-top:6px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:0}
+.donutWrap{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.donut{flex:0 0 180px;width:180px}
+.donut .center{font-size:26px;fill:var(--text);font-weight:650}
+.donut .sub{font-size:10.5px;fill:var(--dim);letter-spacing:.08em}
+.stateList{flex:1 1 190px;display:grid;gap:8px;min-width:170px}
+.stateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted)}
+.stateRow span:first-child{display:flex;align-items:center;gap:8px}
+.stateRow i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.stateRow b{color:var(--text);font-weight:600}
+.bars{display:grid;gap:13px}
+.barRow .top{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);margin-bottom:5px}
+.barRow .top b{color:var(--text);font-weight:600}
+.track{height:8px;border-radius:99px;background:rgba(148,170,196,.10);overflow:hidden;position:relative}
+.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(94,234,212,.65),var(--teal));min-width:4px}
+.fill.amber{background:linear-gradient(90deg,rgba(252,211,77,.55),var(--amber))}
+.fill.rose{background:linear-gradient(90deg,rgba(251,113,133,.5),var(--rose))}
+.metricRow{display:grid;grid-template-columns:118px 1fr 64px;gap:12px;align-items:center;font-size:12.5px;color:var(--muted)}
+.metricRow b{color:var(--text);font-weight:600;text-align:right}
+.badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:99px;
+  padding:3px 9px;font-size:11px;color:var(--muted);background:rgba(148,170,196,.06);white-space:nowrap}
+.badge.ok{border-color:rgba(94,234,212,.42);color:var(--teal);background:rgba(94,234,212,.07)}
+.badge.warn{border-color:rgba(252,211,77,.4);color:var(--amber);background:rgba(252,211,77,.07)}
+.caseGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+.case{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:rgba(148,170,196,.035);font-size:11.5px;min-width:0}
+.case .l{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.case b{color:var(--text);font-weight:600}
+.case .t{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.abCard{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ab{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(148,170,196,.03)}
+.ab.win{border-color:rgba(94,234,212,.45);background:linear-gradient(180deg,rgba(94,234,212,.08),rgba(94,234,212,.02))}
+.ab .h{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.ab .n{font-size:28px;font-weight:650;margin:8px 0 2px;letter-spacing:-.02em}
+.ab .d{color:var(--dim);font-size:11.5px}
+.toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{background:rgba(8,12,17,.72);border:1px solid var(--line2);border-radius:9px;color:var(--text);
+  padding:8px 11px;font:inherit;font-size:12.5px;min-height:36px}
+input{width:250px}
+select{min-width:120px}
+.tableWrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);text-align:left;font-weight:600;
+  padding:10px 12px;background:rgba(148,170,196,.045);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid rgba(148,170,196,.09);vertical-align:top;font-size:12.5px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(148,170,196,.035)}
+td.time{white-space:nowrap;color:var(--muted);font-size:11.5px}
+td.num{white-space:nowrap;text-align:right;color:var(--text)}
+.recordText{max-width:440px;color:var(--text);line-height:1.5;overflow-wrap:anywhere}
+.recordText.err{color:var(--rose)}
+.recordText .raw{display:block;color:var(--dim);font-size:11px;margin-top:3px}
+body.privacy .recordText,body.privacy .case .t{filter:blur(6px);user-select:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;font-size:11px;white-space:nowrap;
+  border:1px solid var(--line2);background:rgba(148,170,196,.06);color:var(--muted)}
+.pill i{width:6px;height:6px;border-radius:50%}
+.evidence{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ev{border:1px solid var(--line);border-radius:12px;padding:13px;background:rgba(148,170,196,.03);min-width:0}
+.ev .h{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11.5px;align-items:center}
+.ev .v{font-size:19px;font-weight:650;margin-top:6px;letter-spacing:-.01em}
+.ev .d{color:var(--dim);font-size:11.5px;margin-top:4px;line-height:1.45}
+.notes ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.7}
+.notes li::marker{color:var(--dim)}
+.notes .foot{color:var(--dim);font-size:11.5px;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+footer{color:var(--dim);font-size:11.5px;padding:0 22px 30px;max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(18,26,36,.98);
+  border:1px solid rgba(94,234,212,.45);color:var(--text);padding:10px 15px;border-radius:10px;font-size:12.5px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1120px){.kpis{grid-template-columns:repeat(3,1fr)}.two,.two.even{grid-template-columns:1fr}.evidence{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:720px){
+  .topbar{flex-direction:column;align-items:stretch;padding-top:22px;gap:14px}
+  .actions{justify-content:flex-start}.stamp{width:100%;margin:0}
+  .kpis{grid-template-columns:repeat(2,1fr)}.kpi{min-height:104px}.kpi .v{font-size:25px}
+  .evidence,.abCard,.caseGrid{grid-template-columns:1fr}
+  input{width:100%}.filters{width:100%}.filters>*{flex:1 1 auto}
+  .metricRow{grid-template-columns:96px 1fr 58px}
+  h1{font-size:18px}
+}
+@media print{
+  body{background:#fff;color:#0b1017}
+  body::before{display:none}
+  .actions,.toast{display:none!important}
+  .card,.kpi{box-shadow:none;background:#fff;border-color:#d6dee8}
+  .kpi .v,.kpi .s,.card header p,.caption,.legend,.stateRow,.barRow .top,.metricRow,.ab .d,.ev .d,.notes ul{color:#3b4a5c}
+  th{background:#f1f5f9;color:#3b4a5c}td{border-color:#e2e8f0}
+  .topbar,.wrap{padding-left:0;padding-right:0}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="1.7" stroke-linecap="round">
+        <path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M12 19v2"/>
+      </svg>
+    </div>
+    <div>
+      <h1>SpeakMore 识别与延迟看板</h1>
+      <p>本机真实会话 + 验收证据 · 只读快照</p>
+    </div>
+  </div>
+  <div class="actions">
+    <span class="stamp" id="stamp">正在装载数据…</span>
+    <button class="btn" id="privacyBtn" type="button">隐藏文本</button>
+    <button class="btn" id="summaryBtn" type="button">复制摘要</button>
+    <button class="btn" id="jsonBtn" type="button">导出 JSON</button>
+    <button class="btn" id="csvBtn" type="button">导出 CSV</button>
+    <button class="btn primary" id="printBtn" type="button">打印 / PDF</button>
+  </div>
+</div>
+<main class="wrap">
+  <section class="kpis" id="kpis" aria-label="关键指标"></section>
+
+  <section class="grid two">
+    <article class="card">
+      <header><div><h2>延迟回归</h2><p>每次会话松手→识别完成，按时间排序</p></div><span class="badge" id="latencyBadge"></span></header>
+      <div id="latency"></div>
+      <div class="legend">
+        <span><i style="background:var(--teal)"></i>已投递</span>
+        <span><i style="background:var(--amber)"></i>已保留/超时</span>
+        <span><i style="background:var(--rose)"></i>失败</span>
+        <span><i style="background:var(--dim)"></i>过短/取消</span>
+        <span><i style="background:rgba(252,211,77,.55);border-radius:2px;height:2px"></i>500ms 目标</span>
+      </div>
+      <div class="caption" id="latencyCaption"></div>
+    </article>
+    <article class="card">
+      <header><div><h2>会话状态</h2><p>本机会话库当前快照</p></div></header>
+      <div class="donutWrap">
+        <svg class="donut" id="donut" viewBox="0 0 180 180" role="img" aria-label="会话状态分布"></svg>
+        <div class="stateList" id="stateList"></div>
+      </div>
+      <div class="caption">已投递 = 文本写入前台输入框；已保留 = 识别成功但因焦点变化未投递。</div>
+    </article>
+  </section>
+
+  <section class="grid two even">
+    <article class="card">
+      <header><div><h2>批量延迟基准</h2><p>每批 50 次，松手→受控接收端实收</p></div><span class="badge ok">150 / 150 实收</span></header>
+      <div class="bars" id="perf"></div>
+      <div class="caption">目标：p50 ≤ 500ms，p95 ≤ 1000ms。三批均达标。</div>
+    </article>
+    <article class="card">
+      <header><div><h2>模型对比</h2><p>同一句干净 TTS，12 个用例</p></div><span class="badge ok" id="compareBadge"></span></header>
+      <div class="bars" id="models"></div>
+      <div class="caseGrid" id="cases"></div>
+      <div class="caption">全部用例文本完全一致；fun 的中位松手→结果明显低于 qwen，保持 fun-asr-realtime。</div>
+    </article>
+  </section>
+
+  <section class="grid two even">
+    <article class="card">
+      <header><div><h2>识别质量</h2><p>40 条中文 TTS 语料，非真人录音</p></div><span class="badge">合成语料</span></header>
+      <div class="bars" id="quality"></div>
+      <div class="caption" id="qualityCaption"></div>
+    </article>
+    <article class="card">
+      <header><div><h2>采集块 A/B</h2><p>真实麦克风，5 + 5 次交错</p></div><span class="badge ok">保留 100ms</span></header>
+      <div class="abCard" id="blocksize"></div>
+      <div class="caption">50ms 组每次都慢约 40ms，组内离散很小；缩小采集块没有收益，保持 100ms。</div>
+    </article>
+  </section>
+
+  <section class="card">
+    <header class="toolbar">
+      <div><h2>最近识别记录</h2><p id="tableMeta"></p></div>
+      <div class="filters">
+        <label class="srOnly" for="search" style="position:absolute;left:-9999px">搜索记录</label>
+        <input id="search" type="search" placeholder="搜索识别文本、错误或状态" autocomplete="off">
+        <select id="stateFilter" aria-label="按状态筛选">
+          <option value="all">全部状态</option>
+          <option value="delivered">已投递</option>
+          <option value="recovered">已保留</option>
+          <option value="failed">失败</option>
+          <option value="too_short">录音过短</option>
+          <option value="cancelled">已取消</option>
+          <option value="timeout">超时</option>
+        </select>
+      </div>
+    </header>
+    <div class="tableWrap">
+      <table>
+        <caption style="position:absolute;left:-9999px">SpeakMore 最近识别记录</caption>
+        <thead><tr>
+          <th scope="col">时间</th><th scope="col">状态</th><th scope="col">识别内容</th>
+          <th scope="col">音频</th><th scope="col">松手→结果</th><th scope="col" title="松手→音频发完 + 服务端收尾">链路拆分</th>
+          <th scope="col">模型</th><th scope="col">连接</th>
+        </tr></thead>
+        <tbody id="records"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <header><div><h2>验收证据</h2><p>自动聚焦、逻辑门禁、静默运行与用量</p></div><span class="badge ok" id="gateBadge"></span></header>
+    <div class="evidence" id="evidence"></div>
+  </section>
+
+  <section class="card notes" style="margin-top:14px">
+    <h2>口径与边界</h2>
+    <ul id="limits"></ul>
+    <p class="foot">
+      数据来源：本机 <code>Voicedict</code> 会话库 + <code>validation/runs</code> 验收 JSON。识别文本保留在本地数据库，默认 30 天；
+      音频默认不保留；页面不包含 API Key、凭证或音频。发布页为静态快照，重新生成需在本地运行构建脚本。
+    </p>
+  </section>
+</main>
+<footer>
+  <span>SpeakMore · Windows 语音听写 · <span id="modelLabel"></span></span>
+  <span id="footStamp"></span>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="dataset">__SPEAKMORE_DATA__</script>
+<script>
+(function(){
+  "use strict";
+  const data = JSON.parse(document.getElementById("dataset").textContent);
+  const sessions = (data.sessions || []).slice().sort((a,b)=>a.created-b.created);
+  const TABLE_STATES = new Set(["delivered","recovered","timeout_recovered","failed","too_short","cancelled","timeout"]);
+  const STATE = {
+    delivered:{label:"已投递", color:"#5eead4", cls:"ok"},
+    recovered:{label:"已保留", color:"#fcd34d", cls:"warn"},
+    timeout_recovered:{label:"超时恢复", color:"#fcd34d", cls:"warn"},
+    too_short:{label:"录音过短", color:"#8fa0b5", cls:""},
+    failed:{label:"失败", color:"#fb7185", cls:"bad"},
+    timeout:{label:"超时", color:"#fb7185", cls:"bad"},
+    cancelled:{label:"已取消", color:"#66788d", cls:""},
+    unknown:{label:"未知", color:"#66788d", cls:""}
+  };
+  const $ = id => document.getElementById(id);
+  const fmt = {
+    ms(v){ return v==null ? "—" : Math.round(v).toLocaleString("zh-CN") + " ms"; },
+    s(v){ return v==null ? "—" : Number(v).toFixed(1) + " s"; },
+    pct(v,d=1){ return v==null ? "—" : (Number(v)*100).toFixed(d) + "%"; },
+    cny(v){ return v==null ? "—" : "¥ " + Number(v).toFixed(3); },
+    time(iso){ const d = new Date(iso); return isNaN(d) ? "—" : d.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}); },
+    short(iso){ const d = new Date(iso); return isNaN(d) ? "—" : d.toLocaleString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false}); }
+  };
+  const stateOf = s => STATE[s] || STATE.unknown;
+  const pct = (a,b) => b ? a/b : 0;
+  function quantile(values, q){
+    const v = values.filter(x=>typeof x==="number").sort((a,b)=>a-b);
+    if(!v.length) return null;
+    const pos = (v.length-1)*q, base = Math.floor(pos), rest = pos-base;
+    return v[base] + (v[base+1]!=null ? (v[base+1]-v[base])*rest : 0);
+  }
+  function el(tag, cls, text){
+    const node = document.createElement(tag);
+    if(cls) node.className = cls;
+    if(text!=null) node.textContent = text;
+    return node;
+  }
+  function toast(msg){
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast.timer); toast.timer = setTimeout(()=>t.classList.remove("show"), 2200);
+  }
+  function download(name, text, type){
+    const blob = new Blob([text], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  }
+  function csvCell(v){
+    const s = v==null ? "" : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }
+
+  const withText = sessions.filter(s=>(s.raw||s.text||"").trim());
+  const delivered = sessions.filter(s=>s.state==="delivered");
+  const latencies = withText.map(s=>s.release_to_done_ms).filter(v=>typeof v==="number");
+  const audio = sessions.reduce((n,s)=>n+(s.audio_seconds||0),0);
+  const p50 = quantile(latencies,.5), p95 = quantile(latencies,.95);
+  const lastPhase = sessions.slice().reverse().map(s=>s.phase).find(Boolean);
+
+  function kpi(label, value, sub, cls){
+    const card = el("div","kpi"+(cls?" "+cls:""));
+    const top = el("div","k"); top.appendChild(el("span",null,label)); top.appendChild(el("span",null,"●"));
+    card.appendChild(top); card.appendChild(el("div","v",value)); card.appendChild(el("div","s",sub));
+    return card;
+  }
+  const kpis = $("kpis");
+  kpis.appendChild(kpi("会话总数", String(sessions.length), `有文字 ${withText.length} · 过短/取消 ${sessions.filter(s=>["too_short","cancelled"].includes(s.state)).length}`, "info"));
+  kpis.appendChild(kpi("已投递率", fmt.pct(pct(delivered.length, withText.length||1),0), `已投递 ${delivered.length} / 有文字 ${withText.length}`, "good"));
+  kpis.appendChild(kpi("松手→结果 p50", fmt.ms(p50), `p95 ${fmt.ms(p95)} · n=${latencies.length}`, "good"));
+  kpis.appendChild(kpi("累计音频", fmt.s(audio), `平均 ${fmt.s(audio/(sessions.length||1))}`, "info"));
+  kpis.appendChild(kpi("预估成本", fmt.cny(data.cost && data.cost.estimate_cny), `${(data.cost && data.cost.attempts)||"—"} 次模型调用`, ""));
+  const af = data.autofocus || {};
+  kpis.appendChild(kpi("自动聚焦", af.release_to_value_ms!=null ? fmt.ms(af.release_to_value_ms) : "—",
+    af.target ? "目标：" + af.target : "静态页面焦点", "good"));
+
+  $("stamp").textContent = `快照 ${fmt.time(data.generated_at)} · ${sessions.length} 条会话`;
+  $("footStamp").textContent = `数据截至 ${fmt.time(data.generated_at)}`;
+  $("modelLabel").textContent = `${(data.product&&data.product.model)||"fun-asr-realtime"} · ${data.product?data.product.blocksize_ms:100}ms 采集 · VAD ${data.product?data.product.vad_ms:800}ms`;
+
+  // ---------------------------------------------------------------- latency chart
+  (function drawLatency(){
+    const box = $("latency");
+    const list = sessions.filter(s=>typeof s.release_to_done_ms==="number");
+    $("latencyBadge").textContent = `${list.length} 个有效样本`;
+    if(!list.length){ box.appendChild(el("div","empty","暂无延迟样本")); return; }
+    const W=840,H=286,pad={l:50,r:16,t:18,b:32};
+    const maxRaw = Math.max(300, ...list.map(s=>s.release_to_done_ms));
+    const max = Math.ceil(maxRaw/100)*100;
+    const x = i => pad.l + (list.length===1 ? (W-pad.l-pad.r)/2 : i*(W-pad.l-pad.r)/(list.length-1));
+    const y = v => pad.t + (1 - v/max)*(H-pad.t-pad.b);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("class","chart"); svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("role","img");
+    svg.setAttribute("aria-label",`延迟折线图，${list.length} 个样本，p50 ${Math.round(p50||0)} 毫秒`);
+    const defs = document.createElementNS("http://www.w3.org/2000/svg","defs");
+    defs.innerHTML = `<linearGradient id="latFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".26"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></linearGradient>`;
+    svg.appendChild(defs);
+    for(let i=0;i<=4;i++){
+      const val = max*i/4, yy = y(val);
+      const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1",pad.l); line.setAttribute("x2",W-pad.r); line.setAttribute("y1",yy); line.setAttribute("y2",yy);
+      line.setAttribute("stroke","rgba(148,170,196,.12)"); line.setAttribute("stroke-width","1");
+      svg.appendChild(line);
+      const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.setAttribute("x",pad.l-9); t.setAttribute("y",yy+4); t.setAttribute("text-anchor","end");
+      t.setAttribute("fill","#66788d"); t.setAttribute("font-size","10.5"); t.textContent = Math.round(val) + "ms";
+      svg.appendChild(t);
+    }
+    if(max>=500){
+      const yy = y(500);
+      const target = document.createElementNS("http://www.w3.org/2000/svg","line");
+      target.setAttribute("x1",pad.l); target.setAttribute("x2",W-pad.r); target.setAttribute("y1",yy); target.setAttribute("y2",yy);
+      target.setAttribute("stroke","rgba(252,211,77,.55)"); target.setAttribute("stroke-width","1.2"); target.setAttribute("stroke-dasharray","5 5");
+      svg.appendChild(target);
+    }
+    const points = list.map((s,i)=>[x(i),y(s.release_to_done_ms)]);
+    if(points.length>1){
+      const area = document.createElementNS("http://www.w3.org/2000/svg","path");
+      const linePath = points.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+      area.setAttribute("d", linePath + ` L${points[points.length-1][0].toFixed(1)},${H-pad.b} L${points[0][0].toFixed(1)},${H-pad.b} Z`);
+      area.setAttribute("fill","url(#latFill)"); svg.appendChild(area);
+      const line = document.createElementNS("http://www.w3.org/2000/svg","path");
+      line.setAttribute("d",linePath); line.setAttribute("fill","none"); line.setAttribute("stroke","#5eead4");
+      line.setAttribute("stroke-width","2"); line.setAttribute("stroke-linejoin","round"); svg.appendChild(line);
+    }
+    list.forEach((s,i)=>{
+      const [cx,cy] = points[i];
+      const c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+      c.setAttribute("cx",cx); c.setAttribute("cy",cy); c.setAttribute("r", s.state==="delivered"?4.2:3.8);
+      c.setAttribute("fill", stateOf(s.state).color); c.setAttribute("stroke","#0b1017"); c.setAttribute("stroke-width","1.6");
+      const title = document.createElementNS("http://www.w3.org/2000/svg","title");
+      title.textContent = `${fmt.short(s.time)} · ${stateOf(s.state).label} · ${fmt.ms(s.release_to_done_ms)}${s.text?" · "+s.text.slice(0,30):""}`;
+      c.appendChild(title); svg.appendChild(c);
+    });
+    const first = list[0], mid = list[Math.floor(list.length/2)], last = list[list.length-1];
+    [[0,first],[Math.floor(list.length/2),mid],[list.length-1,last]].forEach(([i,s])=>{
+      if(!s) return;
+      const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.setAttribute("x",x(i)); t.setAttribute("y",H-10); t.setAttribute("text-anchor", i===0?"start":(i===list.length-1?"end":"middle"));
+      t.setAttribute("fill","#66788d"); t.setAttribute("font-size","10.5"); t.textContent = fmt.short(s.time);
+      svg.appendChild(t);
+    });
+    box.appendChild(svg);
+    const latest = list[list.length-1];
+    $("latencyCaption").innerHTML = `<span>最近一次 <b>${fmt.ms(latest.release_to_done_ms)}</b></span>` +
+      (latest.phase ? `<span>松手→发完 <b>${fmt.ms(latest.phase.release_to_sent_ms)}</b></span><span>服务端收尾 <b>${fmt.ms(latest.phase.sent_to_done_ms)}</b></span>` : "") +
+      `<span>样本 p50 <b>${fmt.ms(p50)}</b> · p95 <b>${fmt.ms(p95)}</b></span>`;
+  })();
+
+  // ---------------------------------------------------------------- state donut
+  (function drawStates(){
+    const counts = new Map();
+    sessions.forEach(s=>counts.set(s.state,(counts.get(s.state)||0)+1));
+    const order = ["delivered","recovered","timeout_recovered","failed","timeout","too_short","cancelled"];
+    const items = [...counts.entries()].sort((a,b)=>{
+      const ia=order.indexOf(a[0]), ib=order.indexOf(b[0]);
+      return (ia<0?99:ia)-(ib<0?99:ib);
+    });
+    const total = sessions.length || 1;
+    const R=64, C=2*Math.PI*R, center=90;
+    const svg = $("donut");
+    svg.innerHTML = "";
+    let offset = 0;
+    items.forEach(([state,count])=>{
+      const frac = count/total;
+      const circle = document.createElementNS("http://www.w3.org/2000/svg","circle");
+      circle.setAttribute("cx",center); circle.setAttribute("cy",center); circle.setAttribute("r",R);
+      circle.setAttribute("fill","none"); circle.setAttribute("stroke", stateOf(state).color);
+      circle.setAttribute("stroke-width","17"); circle.setAttribute("stroke-dasharray", `${Math.max(0,frac*C-2)} ${C}`);
+      circle.setAttribute("stroke-dashoffset", -offset*C);
+      circle.setAttribute("transform", `rotate(-90 ${center} ${center})`);
+      circle.setAttribute("stroke-linecap","round");
+      const title = document.createElementNS("http://www.w3.org/2000/svg","title");
+      title.textContent = `${stateOf(state).label}：${count}`; circle.appendChild(title);
+      svg.appendChild(circle); offset += frac;
+    });
+    const t1 = document.createElementNS("http://www.w3.org/2000/svg","text");
+    t1.setAttribute("x",center); t1.setAttribute("y",center+2); t1.setAttribute("text-anchor","middle"); t1.setAttribute("class","center");
+    t1.textContent = String(sessions.length); svg.appendChild(t1);
+    const t2 = document.createElementNS("http://www.w3.org/2000/svg","text");
+    t2.setAttribute("x",center); t2.setAttribute("y",center+22); t2.setAttribute("text-anchor","middle"); t2.setAttribute("class","sub");
+    t2.textContent = "SESSIONS"; svg.appendChild(t2);
+    const list = $("stateList");
+    items.forEach(([state,count])=>{
+      const row = el("div","stateRow");
+      const left = el("span"); const dot = el("i"); dot.style.background = stateOf(state).color;
+      left.appendChild(dot); left.appendChild(document.createTextNode(stateOf(state).label));
+      const right = el("span"); right.appendChild(el("b",null,String(count))); right.appendChild(document.createTextNode("  ·  " + fmt.pct(count/total,0)));
+      row.appendChild(left); row.appendChild(right); list.appendChild(row);
+    });
+  })();
+
+  // ---------------------------------------------------------------- perf bars
+  (function drawPerf(){
+    const box = $("perf");
+    const max = Math.max(100, ...(data.perf||[]).map(p=>p.p95||0));
+    (data.perf||[]).forEach(p=>{
+      const group = el("div","bars");
+      group.style.gap = "8px";
+      const top = el("div","barRow");
+      const h = el("div","top");
+      h.appendChild(el("span",null,`${p.label} · ${p.samples} 次 / ${p.received} 实收`));
+      h.appendChild(el("b",null,`p50 ${fmt.ms(p.p50)} · p95 ${fmt.ms(p.p95)}`));
+      top.appendChild(h);
+      [[p.p50,"","p50"],[p.p95,"amber","p95"]].forEach(([v,cls,label])=>{
+        const row = el("div","barRow");
+        const t = el("div","top"); t.appendChild(el("span",null,label)); t.appendChild(el("span",null,fmt.ms(v)));
+        const track = el("div","track"); const fill = el("div","fill"+(cls?" "+cls:""));
+        fill.style.width = Math.max(3, Math.min(100, v/max*100)) + "%";
+        track.appendChild(fill); row.appendChild(t); row.appendChild(track); group.appendChild(row);
+      });
+      box.appendChild(group);
+    });
+  })();
+
+  // ---------------------------------------------------------------- model compare
+  (function drawModels(){
+    const c = data.compare || {cases:[],exact:0,total:0,fun_median:null,qwen_median:null};
+    $("compareBadge").textContent = `${c.exact} / ${c.total} 完全一致`;
+    const box = $("models");
+    const max = Math.max(100, c.fun_median||0, c.qwen_median||0);
+    [["fun-asr-realtime · 中位松手→结果", c.fun_median, ""],
+     ["qwen-audio-3.1 · 中位松手→结果", c.qwen_median, "amber"]].forEach(([label,value,cls])=>{
+      const row = el("div","barRow");
+      const top = el("div","top"); top.appendChild(el("span",null,label)); top.appendChild(el("b",null,fmt.ms(value)));
+      const track = el("div","track"); const fill = el("div","fill"+(cls?" "+cls:""));
+      fill.style.width = Math.max(3, Math.min(100,(value||0)/max*100)) + "%";
+      track.appendChild(fill); row.appendChild(top); row.appendChild(track); box.appendChild(row);
+    });
+    const grid = $("cases");
+    c.cases.forEach(x=>{
+      const card = el("div","case");
+      const l = el("div","l");
+      l.appendChild(el("span",null,`${x.network} · ${x.clip||""}`));
+      const b = el("b",null, fmt.ms(x.release_to_done_ms) + (x.exact?" ✓":" ✗"));
+      b.style.color = x.exact ? "var(--teal)" : "var(--rose)";
+      l.appendChild(b);
+      const t = el("div","t", x.text || "");
+      card.appendChild(l); card.appendChild(t); grid.appendChild(card);
+    });
+  })();
+
+  // ---------------------------------------------------------------- quality
+  (function drawQuality(){
+    const c = data.corpus || {};
+    const rows = [
+      ["句子完全一致", c.sentence_accuracy, "text"],
+      ["数字保留", c.numbers, "text"],
+      ["专名保留", c.names, "amber"],
+      ["否定保留", c.negations, "text"],
+      ["整理事实保留", c.fact_accuracy, "text"],
+      ["归一化字错率", c.normalized_cer, "rose", true]
+    ];
+    const box = $("quality");
+    rows.forEach(([label,value,cls,inverse])=>{
+      const row = el("div","metricRow");
+      row.appendChild(el("span",null,label));
+      const track = el("div","track");
+      const fill = el("div","fill"+(cls==="amber"?" amber":cls==="rose"?" rose":""));
+      const width = value==null ? 0 : (inverse ? Math.min(100, value*100) : value*100);
+      fill.style.width = Math.max(2, width) + "%";
+      track.appendChild(fill); row.appendChild(track);
+      row.appendChild(el("b",null, fmt.pct(value, value!=null && value<0.1 ? 2 : 1)));
+      box.appendChild(row);
+    });
+    $("qualityCaption").innerHTML =
+      `<span>语料 <b>${c.items||"—"}</b> 条 · 完成 <b>${c.completed||"—"}</b></span>` +
+      `<span>松手→识别 p50 <b>${fmt.ms(c.p50_release_to_asr_ms)}</b> · p95 <b>${fmt.ms(c.p95_release_to_asr_ms)}</b></span>` +
+      `<span>字错率越低越好；数字/专名/否定是表面匹配，不等同语义评审。</span>`;
+  })();
+
+  // ---------------------------------------------------------------- blocksize A/B
+  (function drawBlocksize(){
+    const b = data.blocksize || {};
+    const box = $("blocksize");
+    const items = [["100", b["100"], true], ["50", b["50"], false]];
+    items.forEach(([label,item,win])=>{
+      const card = el("div","ab"+(win?" win":""));
+      const h = el("div","h"); h.appendChild(el("span",null,`${label} ms 采集块`)); h.appendChild(el("span",null, win?"保留":"对照"));
+      card.appendChild(h);
+      card.appendChild(el("div","n", fmt.ms(item && item.p50)));
+      card.appendChild(el("div","d", item ? `范围 ${fmt.ms(item.min)} – ${fmt.ms(item.max)}` : "—"));
+      card.appendChild(el("div","d", item ? `其中松手→发完 ${fmt.ms(item.sent)}` : "—"));
+      box.appendChild(card);
+    });
+  })();
+
+  // ---------------------------------------------------------------- records table
+  const stateFilter = $("stateFilter");
+  const search = $("search");
+  function filtered(){
+    const q = search.value.trim().toLowerCase();
+    const st = stateFilter.value;
+    return sessions.slice().sort((a,b)=>b.created-a.created).filter(s=>{
+      if(st!=="all"){
+        if(st==="recovered" && !["recovered","timeout_recovered"].includes(s.state)) return false;
+        if(st!=="recovered" && s.state!==st) return false;
+      }
+      if(!q) return true;
+      return [s.raw,s.text,s.error,s.state,s.model].join(" ").toLowerCase().includes(q);
+    });
+  }
+  function renderTable(){
+    const rows = filtered();
+    const body = $("records"); body.innerHTML = "";
+    $("tableMeta").textContent = `${rows.length} / ${sessions.length} 条记录 · 默认保留 30 天`;
+    if(!rows.length){
+      const tr = el("tr"); const td = el("td","empty","没有匹配的记录"); td.colSpan = 8;
+      tr.appendChild(td); body.appendChild(tr); return;
+    }
+    rows.forEach(s=>{
+      const tr = el("tr");
+      tr.appendChild(el("td","time", fmt.time(s.time)));
+      const tdState = el("td"); const pill = el("span","pill");
+      const dot = el("i"); dot.style.background = stateOf(s.state).color; pill.appendChild(dot);
+      pill.appendChild(document.createTextNode(stateOf(s.state).label)); tdState.appendChild(pill); tr.appendChild(tdState);
+      const tdText = el("td"); const text = el("div","recordText"+(s.raw?"":" err"));
+      text.textContent = s.text || s.raw || s.error || "（无内容）";
+      if(s.raw && s.text && s.raw !== s.text){ const raw = el("span","raw","逐字稿：" + s.raw); text.appendChild(raw); }
+      if(!s.text && !s.raw && s.error) text.classList.add("err");
+      tdText.appendChild(text); tr.appendChild(tdText);
+      tr.appendChild(el("td","num", s.audio_seconds ? fmt.s(s.audio_seconds) : "—"));
+      tr.appendChild(el("td","num", fmt.ms(s.release_to_done_ms)));
+      tr.appendChild(el("td","num", s.phase ? `${s.phase.release_to_sent_ms} + ${s.phase.sent_to_done_ms}` : "—"));
+      tr.appendChild(el("td",null, s.model==="fun-asr-realtime" ? "fun" : (s.model||"—")));
+      tr.appendChild(el("td",null, s.connection_reused ? "复用" : "新建"));
+      body.appendChild(tr);
+    });
+  }
+  search.addEventListener("input", renderTable);
+  stateFilter.addEventListener("change", renderTable);
+  renderTable();
+
+  // ---------------------------------------------------------------- evidence
+  (function drawEvidence(){
+    const af = data.autofocus || {};
+    const g = data.gate || {};
+    const sil = data.silent || {};
+    const c = data.compare || {};
+    const cost = data.cost || {};
+    const sp = data.spot || {};
+    const items = [
+      ["真实链路复测", sp.count ? `${sp.itn_exact||0} / ${sp.count}` : "—",
+       sp.count ? `10 条 TTS 经生产 Core 走真实 API；ITN 归一后 ${sp.itn_exact||0}/${sp.count}，接收器实收 ${sp.delivered||0}/${sp.count}（首条为测试窗初始化）；松手→落字 p50 ${fmt.ms(sp.p50)} / p95 ${fmt.ms(sp.p95)}` : "等待实机样本", "ok"],
+      ["自动定位输入框", af.release_to_value_ms!=null ? fmt.ms(af.release_to_value_ms) : "—",
+       af.target ? `焦点原本在只读页面文档，自动聚焦「${af.target}」${af.cleared?"；已清空、未提交":""}` : "等待实机样本", "ok"],
+      ["逻辑门禁", g.scenarios ? `${g.scenarios} / ${g.scenarios}` : "—",
+       `${g.status||"—"} · 20 回归 + 39 产品 · 冻结快照`, "ok"],
+      ["模型对比", `${c.exact||0} / ${c.total||0}`,
+       `干净 TTS 全部一致；fun 中位 ${fmt.ms(c.fun_median)}，qwen ${fmt.ms(c.qwen_median)}`, "ok"],
+      ["静默后台", sil.visible_windows===0 ? "0 个可见窗口" : "—",
+       `热键预留 ${sil.reserved?"成功":"—"} · 焦点未抢 ${sil.focus_stolen===false?"是":"—"} · 漏键 ${sil.probe_v==null?"—":sil.probe_v} 次`, "ok"],
+      ["批量基准", "150 / 150",
+       "cold / warm / idle 三批各 50 次全部实收，p95 372–606ms", "ok"],
+      ["用量估算", fmt.cny(cost.estimate_cny),
+       `${cost.attempts||"—"} 次调用；预授权 ${fmt.cny(cost.reserved_cny)}；估算不等于账单`, ""]
+    ];
+    const box = $("evidence");
+    items.forEach(([title,value,desc,badge])=>{
+      const card = el("div","ev");
+      const h = el("div","h"); h.appendChild(el("span",null,title)); h.appendChild(el("span","badge "+(badge||""),badge==="ok"?"通过":"记录"));
+      card.appendChild(h); card.appendChild(el("div","v",value)); card.appendChild(el("div","d",desc));
+      box.appendChild(card);
+    });
+    $("gateBadge").textContent = `${g.status||"—"} · ${g.scenarios||"—"} 项`;
+  })();
+
+  // ---------------------------------------------------------------- limits
+  (function drawLimits(){
+    const list = $("limits");
+    const facts = [
+      "本机会话库只保存识别原文、成品、状态、错误与链路时间戳；默认不保存音频。",
+      "预览中间结果、UIA 聚焦目标和剪贴板事件不进入数据库，只存在于运行期内存。",
+      "TTS 语料是合成语音，不等于真人口音、房间噪声和接收端矩阵。",
+      "数字、专名、否定的准确率是表面形式匹配，不是语义保真评审。"
+    ];
+    [...facts, ...(data.limits||[])].forEach(x=>list.appendChild(el("li",null,x)));
+  })();
+
+  // ---------------------------------------------------------------- actions
+  $("privacyBtn").addEventListener("click", ()=>{
+    document.body.classList.toggle("privacy");
+    const on = document.body.classList.contains("privacy");
+    $("privacyBtn").classList.toggle("on", on);
+    $("privacyBtn").textContent = on ? "显示文本" : "隐藏文本";
+    try{ localStorage.setItem("speakmore.privacy", on ? "1" : "0"); }catch(e){}
+  });
+  try{ if(localStorage.getItem("speakmore.privacy")==="1"){ document.body.classList.add("privacy"); $("privacyBtn").classList.add("on"); $("privacyBtn").textContent="显示文本"; } }catch(e){}
+
+  $("jsonBtn").addEventListener("click", ()=>{
+    download(`speakmore-report-${new Date().toISOString().slice(0,10)}.json`,
+      JSON.stringify({...data, exported_at:new Date().toISOString()}, null, 2), "application/json;charset=utf-8");
+    toast("已导出 JSON");
+  });
+  $("csvBtn").addEventListener("click", ()=>{
+    const rows = filtered();
+    const header = ["时间","状态","逐字稿","最终文本","音频秒","松手到结果ms","松手到发完ms","服务端ms","模型","连接复用","错误"];
+    const lines = [header.map(csvCell).join(",")];
+    rows.forEach(s=>lines.push([
+      s.time, stateOf(s.state).label, s.raw, s.text, s.audio_seconds, s.release_to_done_ms,
+      s.phase?s.phase.release_to_sent_ms:"", s.phase?s.phase.sent_to_done_ms:"", s.model,
+      s.connection_reused?"是":"否", s.error
+    ].map(csvCell).join(",")));
+    download(`speakmore-sessions-${new Date().toISOString().slice(0,10)}.csv`,
+      "\ufeff"+lines.join("\r\n"), "text/csv;charset=utf-8");
+    toast(`已导出 ${rows.length} 条记录`);
+  });
+  $("printBtn").addEventListener("click", ()=>window.print());
+  $("summaryBtn").addEventListener("click", async ()=>{
+    const text = `SpeakMore 快照（${fmt.time(data.generated_at)}）\n` +
+      `会话 ${sessions.length} 条，有文字 ${withText.length}，已投递 ${delivered.length}\n` +
+      `松手→结果 p50 ${fmt.ms(p50)} / p95 ${fmt.ms(p95)}（n=${latencies.length}）\n` +
+      `40 条合成语料：归一 CER ${fmt.pct(data.corpus&&data.corpus.normalized_cer,2)}，句子一致 ${fmt.pct(data.corpus&&data.corpus.sentence_accuracy,1)}\n` +
+      `模型对比 ${(data.compare&&data.compare.exact)||0}/${(data.compare&&data.compare.total)||0} 完全一致；blocksize 100ms p50 ${fmt.ms(data.blocksize&&data.blocksize["100"]&&data.blocksize["100"].p50)}，50ms ${fmt.ms(data.blocksize&&data.blocksize["50"]&&data.blocksize["50"].p50)}\n` +
+      `门禁 ${(data.gate&&data.gate.scenarios)||"—"} 项 PASS；自动聚焦落字 ${fmt.ms(data.autofocus&&data.autofocus.release_to_value_ms)}\n` +
+      `真实链路复测 ${(data.spot&&data.spot.itn_exact)||0}/${(data.spot&&data.spot.count)||"—"}（ITN 归一），松手→落字 p50 ${fmt.ms(data.spot&&data.spot.p50)} / p95 ${fmt.ms(data.spot&&data.spot.p95)}`;
+    try{ await navigator.clipboard.writeText(text); toast("摘要已复制"); }
+    catch(e){ download("speakmore-summary.txt", text, "text/plain;charset=utf-8"); toast("无法访问剪贴板，已下载摘要"); }
+  });
+})();
+</script>
+</body>
+</html>

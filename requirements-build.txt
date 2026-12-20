@@ -1,0 +1,5 @@
+# SpeakMore 打包依赖；仅 `python sm.py build`（build-windows.ps1）需要。
+# PyInstaller 冻结 Python 核心，Pillow 渲染图标资源。
+-r requirements.txt
+pyinstaller==6.22.3
+Pillow==12.0.0

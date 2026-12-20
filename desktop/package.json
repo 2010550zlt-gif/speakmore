@@ -1,0 +1,16 @@
+{
+  "name": "voicedict",
+  "version": "1.0.0",
+  "description":"Windows voice dictation with a Python audio and recognition core",
+  "author":"SpeakMore",
+  "license":"MIT",
+  "private": true,
+  "engines":{"node":">=20"},
+  "repository":{"type":"git","url":"https://github.com/2010550zlt-gif/speakmore.git"},
+  "type": "module",
+  "scripts": {"dev": "vite --host 127.0.0.1", "build": "tsc -b && vite build", "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"", "dist": "npm run build && electron-builder"},
+  "dependencies": {},
+  "devDependencies": {"@vitejs/plugin-react":"5.1.1", "@types/react": "18.3.18", "@types/react-dom": "18.3.5", "concurrently":"9.1.0", "electron": "44.9.0", "electron-builder": "26.15.3", "lucide-react": "0.468.0", "react": "18.3.1", "react-dom": "18.3.1", "typescript": "5.7.2", "vite":"7.3.7", "wait-on":"8.0.1"},
+  "main": "main.cjs",
+  "build": {"appId": "com.voicedict.speakmore", "productName": "SpeakMore", "directories":{"output":"release/installers"}, "asar": true, "files": ["dist/**", "assets/**", "main.cjs", "lifecycle.cjs", "preload.cjs", "hud.html", "hud-preload.cjs"], "extraResources": [{"from":"recovery.ps1","to":"recovery.ps1"}, {"from": "release/core", "to": "core"}, {"from":"assets/icon.ico", "to":"speakmore.ico"}], "win": {"icon":"assets/icon.ico", "target": ["nsis", "portable"], "artifactName":"SpeakMore-${version}-${arch}.${ext}"}, "nsis": {"artifactName":"SpeakMore-${version}-setup-${arch}.${ext}","oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true}, "portable":{"artifactName":"SpeakMore-${version}-portable-${arch}.${ext}"}}
+}

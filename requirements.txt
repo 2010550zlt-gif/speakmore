@@ -1,0 +1,11 @@
+# SpeakMore 运行时 Python 依赖（Windows 10/11 x64，Python 3.11+）。
+# 安装：python -m pip install -r requirements.txt
+# sherpa-onnx 与 sherpa-onnx-core 必须成对安装同一版本，否则缺少 onnxruntime.dll。
+numpy==2.2.4
+sounddevice==0.5.4
+soxr==1.1.0
+websockets==12.0
+httpx==0.27.2
+comtypes==1.4.17
+sherpa-onnx==1.13.8
+sherpa-onnx-core==1.13.8
