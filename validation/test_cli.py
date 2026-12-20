@@ -342,10 +342,11 @@ class TestConfigAndBackground(TempCase):
         from vdict import operations
         app = self.tmp / 'SpeakMore.exe'
         app.touch()
+        resolved = str(app.resolve())
         result_file = self.tmp / 'result.json'
         args = sm.build_parser().parse_args(['app', 'status', '--app', str(app), '--result-file', str(result_file)])
         row = {'ProcessId':123, 'ParentProcessId':1, 'Name':'SpeakMore.exe',
-               'ExecutablePath':str(app), 'Created':'2026-10-30'}
+               'ExecutablePath':resolved, 'Created':'2026-10-30'}
         with mock.patch.object(operations, 'processes', return_value=[row]), \
              mock.patch.object(operations, 'kill_owned') as stop:
             result = operations.app_command(args, ROOT, self.data)
@@ -362,9 +363,10 @@ class TestConfigAndBackground(TempCase):
         from vdict import operations
         app = self.tmp / 'SpeakMore.exe'
         app.touch()
+        resolved = str(app.resolve())
         args = sm.build_parser().parse_args(['guard', 'status', '--app', str(app), '--json'])
-        system = json.dumps({'guardians':[{'ProcessId':42, 'CommandLine':f'-File guardian.ps1 -AppPath "{app}"'}],
-                             'stop_requested':False, 'login_item':f'"{app}" --silent', 'login_service':f'"{app}" --silent'})
+        system = json.dumps({'guardians':[{'ProcessId':42, 'CommandLine':f'-File guardian.ps1 -AppPath "{resolved}"'}],
+                             'stop_requested':False, 'login_item':f'"{resolved}" --silent', 'login_service':f'"{resolved}" --silent'})
         runtime = {'running':True, 'runtime_config_verified':True,
                    'runtime':{'hotkey_ready':True, 'active_session':None}}
         completed = type('Completed', (), {'returncode':0, 'stdout':system, 'stderr':''})()
