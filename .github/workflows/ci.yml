@@ -27,4 +27,13 @@ jobs:
       - name: Docs check
         run: python sm.py docs check
       - name: Logic gate
-        run: python sm.py gate logic
+        shell: pwsh
+        run: |
+          python sm.py gate logic
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $run = Get-ChildItem validation/runs -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
+            $err = Join-Path $run.FullName 'tests.stderr.txt'
+            if (Test-Path $err) { Get-Content $err -Tail 150 }
+          }
+          exit $code
