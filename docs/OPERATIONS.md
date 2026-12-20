@@ -3,7 +3,7 @@
 ## 1. 环境
 
 - Windows 10/11 x64，Python 3.11+，Node.js 20+。
-- Python 依赖：`pip install -r requirements.txt`（打包另需 `requirements-build.txt`）。
+- Python 依赖：`pip install -r requirements.txt`（打包与完整逻辑门禁另需 `requirements-build.txt`，含 PyInstaller 与图标测试所需 Pillow）。
 - 开发界面：`cd desktop && npm ci`。
 - 默认数据目录：`%LOCALAPPDATA%\Voicedict`；可用 `VOICEDICT_DATA_DIR` 指向隔离目录。
 - 本地模型（可选）：SenseVoice int8 2024-07-17 与 `silero_vad_v5.onnx` 默认放在数据目录 `models/` 下，可用 `local_model_dir`、`local_vad_model`、`local_refine_model_dir` 配置；模型不随仓库分发。

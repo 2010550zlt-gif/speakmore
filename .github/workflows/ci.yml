@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '20'
       - name: Install Python dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-build.txt
       - name: Node tests
         run: node --test desktop/hud.test.cjs desktop/lifecycle.test.cjs
       - name: Docs check

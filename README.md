@@ -83,6 +83,7 @@ npm run desktop:dev
 ## 测试与验证
 
 ```powershell
+python -m pip install -r requirements-build.txt   # 逻辑门禁含图标测试，需 Pillow
 python sm.py docs check
 python sm.py gate logic
 python sm.py evidence --json
