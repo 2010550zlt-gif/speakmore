@@ -34,6 +34,13 @@ jobs:
           if ($code -ne 0) {
             $run = Get-ChildItem validation/runs -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
             $err = Join-Path $run.FullName 'tests.stderr.txt'
-            if (Test-Path $err) { Get-Content $err -Tail 150 }
+            if (Test-Path $err) {
+              Select-String -Path $err -Pattern '^(FAIL|ERROR):' -Context 0,25 | ForEach-Object {
+                $_.Line
+                $_.Context.PostContext
+                ''
+              }
+            }
+            python -c "import glob,json,os; p=sorted(glob.glob('validation/runs/*/report.json'), key=os.path.getmtime)[-1]; r=json.load(open(p, encoding='utf-8')); [print(k, v.get('status'), v.get('exit_code'), v.get('expected_scenario_count'), v.get('scenario_count')) for k, v in r['functional']['suites'].items() if v.get('status') != 'PASS']"
           }
           exit $code
